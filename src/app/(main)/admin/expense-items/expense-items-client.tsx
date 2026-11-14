@@ -35,6 +35,7 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
   // quarter once it resolves. Distinct from "ALL", which the user can still
   // pick explicitly from the quarter select.
   const [selectedQuarterId, setSelectedQuarterId] = useState<string>("");
+  const [selectedAdminId, setSelectedAdminId] = useState<string>("ALL");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -79,14 +80,19 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
     setItems(itemsRes);
   }
 
+  const filteredItems = useMemo(
+    () => (selectedAdminId === "ALL" ? items : items.filter((i) => i.createdBy?.id === selectedAdminId || i.createdById === selectedAdminId)),
+    [items, selectedAdminId]
+  );
+
   const categoryTotals = useMemo(() => {
     const totals = new Map<string, number>();
-    for (const item of items) {
+    for (const item of filteredItems) {
       const name = item.expenseCategory?.name ?? "Uncategorized";
       totals.set(name, (totals.get(name) ?? 0) + Number(item.amount));
     }
     return Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
-  }, [items]);
+  }, [filteredItems]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -153,7 +159,7 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">{pageTitle}</h1>
-          <p className="text-sm text-gray-500">Manage administrative expense entry records.   <b>Total :{items.reduce((sum, qa) => sum + Number(qa.amount), 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</b></p>
+          <p className="text-sm text-gray-500">Manage administrative expense entry records.   <b>Total :{filteredItems.reduce((sum, qa) => sum + Number(qa.amount), 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</b></p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -166,6 +172,20 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
                 <SelectItem value="ALL">All quarters</SelectItem>
                 {quarters.map((q) => (
                   <SelectItem key={q.id} value={q.id}>{q.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Select onValueChange={setSelectedAdminId} value={selectedAdminId}>
+              <SelectTrigger>
+                <SelectValue placeholder="User" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">User</SelectItem>
+                {admins.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>{a.name ?? a.email}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -358,7 +378,7 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
           </TableHeader>
 
           <TableBody>
-            {items.map((item) => (
+            {filteredItems.map((item) => (
               <TableRow key={item.id}>
                 <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
                 <TableCell>{item.quarter?.name}</TableCell>
