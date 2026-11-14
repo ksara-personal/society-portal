@@ -31,7 +31,7 @@ export default function PaymentsPage() {
   const [quarters, setQuarters] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ quarterId: "", wing: "", flatNo: "", status: "" });
+  const [filters, setFilters] = useState({ quarterId: "", wing: "", flatNo: "", status: "", collectedById: "" });
   const [editing, setEditing] = useState<any>(null);
   const [open, setOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -334,6 +334,13 @@ export default function PaymentsPage() {
             <SelectItem value="PARTIAL">Partial</SelectItem>
             <SelectItem value="OVERDUE">Overdue</SelectItem>
             <SelectItem value="WAIVED">Waived</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filters.collectedById || "ALL"} onValueChange={v => { setPage(1); setFilters(p => ({ ...p, collectedById: v === "ALL" ? "" : v })); }}>
+          <SelectTrigger className="w-[160px]"><SelectValue placeholder="Collected by" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Collected by</SelectItem>
+            {admins.map(a => <SelectItem key={a.id} value={a.id}>{a.name ?? a.email}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="mb-4 rounded-lg bg-muted/50 border divide-y">

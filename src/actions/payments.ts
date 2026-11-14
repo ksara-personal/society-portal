@@ -33,6 +33,7 @@ export async function getPayments(filters?: {
   wing?: string;
   flatNo?: string;
   status?: string;
+  collectedById?: string;
   page?: number;
   limit?: number;
 }) {
@@ -45,6 +46,7 @@ export async function getPayments(filters?: {
   if (filters?.wing) where.wing = filters.wing;
   if (filters?.flatNo) where.flatNo = filters.flatNo;
   if (filters?.status) where.status = filters.status;
+  if (filters?.collectedById) where.collectedById = filters.collectedById;
 
   const [items, total] = await Promise.all([
     prisma.payment.findMany({
@@ -86,6 +88,7 @@ export async function getPaymentsPageData(filters?: {
   wing?: string;
   flatNo?: string;
   status?: string;
+  collectedById?: string;
   page?: number;
   limit?: number;
   /**
