@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { SendPaymentRemindersButton } from "@/components/payments/send-payment-reminders-button";
 
 interface PageProps {
-  searchParams: Promise<{ year?: string | string[] }>;
+  searchParams: Promise<{ year?: string | string[]; status?: string | string[] }>;
 }
 
 function formatCurrency(value: number) {
@@ -36,7 +36,17 @@ export default async function DuesTrackerPage({ searchParams }: PageProps) {
   const years = Array.from(new Set(allQuarters.map((q) => q.year))).sort((a, b) => b - a);
   const year = yearParam ? Number(yearParam) : years[0] ?? new Date().getFullYear();
 
-  const { quarters, rows } = await getDuesTrackerData(year);
+  const statusRaw = Array.isArray(resolved.status) ? resolved.status[0] : resolved.status;
+  const status = statusRaw === "paid" || statusRaw === "unpaid" || statusRaw === "partial" ? statusRaw : "all";
+
+  const { quarters, rows: allRows } = await getDuesTrackerData(year);
+  const rows = allRows.filter((row) => {
+    if (status === "all") return true;
+    const due = row.quarterAmounts.reduce((sum, qa) => sum + (qa.isShort ? qa.target - qa.paid : 0), 0);
+    if (status === "paid") return due <= 0;
+    if (status === "unpaid") return due > 0 && row.total <= 0;
+    return due > 0 && row.total > 0; // partial
+  });
 
   const quarterTotals = quarters.map((quarter) =>
     rows.reduce(
@@ -76,6 +86,15 @@ export default async function DuesTrackerPage({ searchParams }: PageProps) {
               {years.map((y) => (
                 <option key={y} value={y}>{y}</option>
               ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium">
+            Status
+            <select name="status" defaultValue={status} className="ml-2 rounded-md border px-3 py-2">
+              <option value="all">All</option>
+              <option value="paid">Paid</option>
+              <option value="unpaid">Unpaid</option>
+              <option value="partial">Partial</option>
             </select>
           </label>
           <button className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-white">
@@ -141,7 +160,7 @@ export default async function DuesTrackerPage({ searchParams }: PageProps) {
             {rowsWithDues.length === 0 ? (
               <tr>
                 <td colSpan={quarters.length + 5} className="px-4 py-8 text-center text-sm text-gray-500">
-                  No flats or quarters found for the selected year.
+                  No flats found for the selected year and status.
                 </td>
               </tr>
             ) : (
