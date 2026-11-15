@@ -62,13 +62,14 @@ export default async function FinanceSummaryPage({ searchParams }: FinanceSummar
               <th className="px-4 py-3 font-medium">User</th>
               <th className="px-4 py-3 font-medium">Collected</th>
               <th className="px-4 py-3 font-medium">Expenses</th>
+              <th className="px-4 py-3 font-medium">Transfers (In − Out)</th>
               <th className="px-4 py-3 font-medium">Remaining</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 bg-white">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">
+                <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
                   No collectors found for the selected filters.
                 </td>
               </tr>
@@ -78,6 +79,7 @@ export default async function FinanceSummaryPage({ searchParams }: FinanceSummar
                   <td className="px-4 py-4 font-medium text-gray-900">{row.user.name}</td>
                   <td className="px-4 py-4 text-gray-900">₹{row.collected.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
                   <td className="px-4 py-4 text-gray-900">₹{row.expenses.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
+                  <td className="px-4 py-4 text-gray-900">₹{(row.transferIn - row.transferOut).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
                   <td className={`px-4 py-4 font-semibold ${row.remaining < 0 ? "text-destructive" : "text-emerald-700"}`}>
                     ₹{row.remaining.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>

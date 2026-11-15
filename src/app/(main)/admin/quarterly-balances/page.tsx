@@ -121,6 +121,7 @@ export default async function QuarterlyBalancesPage({ searchParams }: PageProps)
               {personBalances.quarters.map((q) => (
                 <th key={q.id} colSpan={2} className="px-4 py-2 font-medium text-center border-l border-gray-200">{q.name}</th>
               ))}
+              <th rowSpan={2} className="px-4 py-3 font-medium align-bottom border-l border-gray-200">Transfers (In − Out)</th>
               <th rowSpan={2} className="px-4 py-3 font-medium align-bottom border-l border-gray-200">Balance</th>
             </tr>
             <tr>
@@ -135,7 +136,7 @@ export default async function QuarterlyBalancesPage({ searchParams }: PageProps)
           <tbody className="divide-y divide-gray-200 bg-white">
             {personBalances.rows.length === 0 ? (
               <tr>
-                <td colSpan={personBalances.quarters.length * 2 + 2} className="px-4 py-8 text-center text-sm text-gray-500">No collections or expenses recorded for selected year.</td>
+                <td colSpan={personBalances.quarters.length * 2 + 3} className="px-4 py-8 text-center text-sm text-gray-500">No collections or expenses recorded for selected year.</td>
               </tr>
             ) : (
               personBalances.rows.map((row) => (
@@ -147,6 +148,7 @@ export default async function QuarterlyBalancesPage({ searchParams }: PageProps)
                       <td className="px-4 py-4">₹{pq.spent.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
                     </Fragment>
                   ))}
+                  <td className="px-4 py-4 border-l border-gray-200">₹{row.transferNet.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
                   <td className={`px-4 py-4 font-semibold border-l border-gray-200 ${row.balance < 0 ? "text-destructive" : "text-emerald-700"}`}>
                     ₹{row.balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>

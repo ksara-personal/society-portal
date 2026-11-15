@@ -28,6 +28,17 @@ async function isInternalTransfer(paymentTypeId?: string | null) {
   return type?.slug === "internal-transfer";
 }
 
+// Internal transfers only move cash between two admins: they never count as income,
+// so they're excluded from "collected"/society totals and applied as -out / +in per person.
+async function getTransferTypeId() {
+  const type = await prisma.paymentType.findUnique({ where: { slug: "internal-transfer" }, select: { id: true } });
+  return type?.id ?? null;
+}
+
+function excludeType(typeId: string | null) {
+  return typeId ? { OR: [{ paymentTypeId: null }, { paymentTypeId: { not: typeId } }] } : {};
+}
+
 export async function getPayments(filters?: {
   quarterId?: string;
   wing?: string;
@@ -619,9 +630,12 @@ export async function sendCurrentQuarterPaymentReminders() {
 export async function getFinanceUserSummary(filters?: { quarterId?: string; userId?: string }) {
   await requireAuth();
 
+  const transferTypeId = await getTransferTypeId();
+
   const paymentWhere: any = {
     status: { in: ["PAID", "PARTIAL"] },
     collectedById: { not: null },
+    ...excludeType(transferTypeId),
   };
   if (filters?.quarterId) paymentWhere.quarterId = filters.quarterId;
   if (filters?.userId) paymentWhere.collectedById = filters.userId;
@@ -630,7 +644,12 @@ export async function getFinanceUserSummary(filters?: { quarterId?: string; user
   if (filters?.quarterId) expenseWhere.quarterId = filters.quarterId;
   if (filters?.userId) expenseWhere.createdById = filters.userId;
 
-  const [paymentSummaries, expenseSummaries] = await Promise.all([
+  const transferBase: any = transferTypeId
+    ? { paymentTypeId: transferTypeId, status: { in: ["PAID", "PARTIAL"] } }
+    : { id: "__none__" };
+  if (filters?.quarterId) transferBase.quarterId = filters.quarterId;
+
+  const [paymentSummaries, expenseSummaries, transfersOut, transfersIn] = await Promise.all([
     prisma.payment.groupBy({
       by: ["collectedById"],
       where: paymentWhere,
@@ -642,12 +661,31 @@ export async function getFinanceUserSummary(filters?: { quarterId?: string; user
       where: expenseWhere,
       _sum: { amount: true },
     }),
+
+    prisma.payment.groupBy({
+      by: ["collectedById"],
+      where: { ...transferBase, collectedById: filters?.userId ?? { not: null } },
+      _sum: { amount: true },
+    }),
+
+    prisma.payment.groupBy({
+      by: ["transferredToId"],
+      where: { ...transferBase, transferredToId: filters?.userId ?? { not: null } },
+      _sum: { amount: true },
+    }),
   ]);
+
+  const outMap = new Map<string, number>();
+  for (const e of transfersOut) if (e.collectedById) outMap.set(e.collectedById, Number(e._sum.amount ?? 0));
+  const inMap = new Map<string, number>();
+  for (const e of transfersIn) if (e.transferredToId) inMap.set(e.transferredToId, Number(e._sum.amount ?? 0));
 
   const userIds = new Set<string>();
   paymentSummaries.forEach((entry) => {
     if (entry.collectedById) userIds.add(entry.collectedById);
   });
+  outMap.forEach((_, id) => userIds.add(id));
+  inMap.forEach((_, id) => userIds.add(id));
   expenseSummaries.forEach((entry) => {
     if (entry.createdById) userIds.add(entry.createdById);
   });
@@ -677,12 +715,16 @@ export async function getFinanceUserSummary(filters?: { quarterId?: string; user
       const user = userMap.get(userId) ?? { id: userId, name: "Unknown", email: "" };
       const collected = collectedMap.get(userId) ?? 0;
       const expenses = expensesMap.get(userId) ?? 0;
+      const transferOut = outMap.get(userId) ?? 0;
+      const transferIn = inMap.get(userId) ?? 0;
       return {
         userId,
         user,
         collected,
         expenses,
-        remaining: collected - expenses,
+        transferOut,
+        transferIn,
+        remaining: collected - expenses - transferOut + transferIn,
       };
     })
     .sort((left, right) => right.remaining - left.remaining);
@@ -775,10 +817,13 @@ export async function getQuarterlyBalances(year?: number) {
 
       prisma.paymentType.findMany({ select: { id: true, slug: true } }),
 
-      // PARTIAL amounts are real cash already collected
+      // PARTIAL amounts are real cash already collected; internal transfers are net zero
       prisma.payment.groupBy({
         by: ["quarterId", "paymentTypeId"],
-        where: { status: { in: ["PAID", "PARTIAL"] } },
+        where: {
+          status: { in: ["PAID", "PARTIAL"] },
+          OR: [{ paymentTypeId: null }, { paymentType: { is: { slug: { not: "internal-transfer" } } } }],
+        },
         _sum: { amount: true },
       }),
 
@@ -905,11 +950,41 @@ export async function getQuarterlyPersonBalances(year?: number) {
 
   const quarterIds = quarters.map((q) => q.id);
 
-  const paymentsByQuarterAndCollector = await prisma.payment.groupBy({
-    by: ["quarterId", "collectedById"],
-    where: { quarterId: { in: quarterIds }, status: { in: ["PAID", "PARTIAL"] }, collectedById: { not: null } },
-    _sum: { amount: true },
-  });
+  const transferTypeId = await getTransferTypeId();
+  const transferWhere: any = transferTypeId
+    ? { quarterId: { in: quarterIds }, paymentTypeId: transferTypeId, status: { in: ["PAID", "PARTIAL"] } }
+    : { id: "__none__" };
+
+  const [paymentsByQuarterAndCollector, transfersOut, transfersIn] = await Promise.all([
+    prisma.payment.groupBy({
+      by: ["quarterId", "collectedById"],
+      where: {
+        quarterId: { in: quarterIds },
+        status: { in: ["PAID", "PARTIAL"] },
+        collectedById: { not: null },
+        ...excludeType(transferTypeId),
+      },
+      _sum: { amount: true },
+    }),
+    prisma.payment.groupBy({
+      by: ["collectedById"],
+      where: { ...transferWhere, collectedById: { not: null } },
+      _sum: { amount: true },
+    }),
+    prisma.payment.groupBy({
+      by: ["transferredToId"],
+      where: { ...transferWhere, transferredToId: { not: null } },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const transferNet = new Map<string, number>();
+  for (const e of transfersOut) {
+    if (e.collectedById) transferNet.set(e.collectedById, (transferNet.get(e.collectedById) ?? 0) - Number(e._sum.amount ?? 0));
+  }
+  for (const e of transfersIn) {
+    if (e.transferredToId) transferNet.set(e.transferredToId, (transferNet.get(e.transferredToId) ?? 0) + Number(e._sum.amount ?? 0));
+  }
 
   const expensesByQuarterAndCreator = await prisma.expenseItem.groupBy({
     by: ["quarterId", "createdById"],
@@ -922,6 +997,7 @@ export async function getQuarterlyPersonBalances(year?: number) {
     if (entry.collectedById) userIds.add(entry.collectedById);
   });
   expensesByQuarterAndCreator.forEach((entry) => userIds.add(entry.createdById));
+  transferNet.forEach((_, id) => userIds.add(id));
 
   const users = userIds.size > 0
     ? await prisma.user.findMany({
@@ -961,7 +1037,8 @@ export async function getQuarterlyPersonBalances(year?: number) {
         perQuarter,
         totalCollected,
         totalSpent,
-        balance: totalCollected - totalSpent,
+        transferNet: transferNet.get(userId) ?? 0,
+        balance: totalCollected - totalSpent + (transferNet.get(userId) ?? 0),
       };
     })
     .sort((left, right) => (left.user.name ?? "").localeCompare(right.user.name ?? ""));
