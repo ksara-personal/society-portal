@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Phone, Mail, MapPin, Globe, Building2, Pencil } from "lucide-react";
@@ -23,7 +24,7 @@ export default async function ContactDetailPage({ params }: { params: { id: stri
     notFound();
   }
 
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
   const canEdit = isAdmin || contact.createdBy.id === user.id;
 
   return (

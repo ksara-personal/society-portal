@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ interface PageProps {
 export default async function MeetingsPage({ searchParams }: PageProps) {
   const resolved = await searchParams;
   const user = await getCurrentUser();
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin = isAdminRole(user?.role);
 
   const years = await getMeetingYears();
   const yearParam = Array.isArray(resolved.year) ? resolved.year[0] : resolved.year;

@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import Link from "next/link";
 import { MobileNav } from "./mobile-nav";
 import { SignOutButton } from "./sign-out-button";
@@ -17,7 +18,7 @@ export function Header({ title, userRole, userName }: HeaderProps) {
       </div>
       <h1 className="font-semibold text-gray-900 flex-1">{title}</h1>
       <div className="flex items-center gap-2">
-        {userRole === "ADMIN" && (
+        {isAdminRole(userRole) && (
           <Badge variant="outline" className="text-xs hidden sm:flex border-primary/30 text-primary">
             Admin
           </Badge>

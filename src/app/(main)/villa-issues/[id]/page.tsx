@@ -1,5 +1,6 @@
 "use client";
 
+import { isAdminRole } from "@/lib/roles";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default function VillaIssueDetailPage() {
   const [loading, setLoading] = useState(true);
   const [resolving, setResolving] = useState(false);
 
-  const isAdmin = session?.user?.role === "ADMIN";
+  const isAdmin = isAdminRole(session?.user?.role);
   const isOwner = session?.user?.id === issue?.createdById;
 
   async function fetchIssue() {

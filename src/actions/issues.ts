@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminRole, ADMIN_ROLES } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin } from "@/lib/session";
@@ -80,7 +81,7 @@ export async function updateIssue(issueId: string, formData: FormData) {
   });
 
   if (!issue) return { error: "Issue not found" };
-  if (issue.createdById !== user.id && user.role !== "ADMIN") {
+  if (issue.createdById !== user.id && !isAdminRole(user.role)) {
     return { error: "Not authorized to edit this issue" };
   }
 
@@ -175,7 +176,7 @@ export async function deleteIssue(issueId: string) {
   });
 
   if (!issue) return { error: "Issue not found" };
-  if (issue.createdById !== user.id && user.role !== "ADMIN") {
+  if (issue.createdById !== user.id && !isAdminRole(user.role)) {
     return { error: "Not authorized to delete this issue" };
   }
 
@@ -317,7 +318,7 @@ export async function getCategories() {
 
 export async function getAdmins() {
   return prisma.user.findMany({
-    where: { role: "ADMIN", isActive: true },
+    where: { role: { in: [...ADMIN_ROLES] }, isActive: true },
     select: { id: true, name: true, email: true },
     orderBy: { name: "asc" },
   });

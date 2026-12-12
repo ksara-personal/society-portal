@@ -323,6 +323,7 @@ model Meeting {
 }
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
   RESIDENT
 }

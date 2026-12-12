@@ -1,5 +1,6 @@
 "use client";
 
+import { isAdminRole } from "@/lib/roles";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -115,7 +116,7 @@ function renderSideBarItems(setOpen: (open: boolean) => void, pathname: string, 
 export function MobileNav({ userRole, userName }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = isAdminRole(userRole);
   const financeItems = isAdmin ? adminFinanceItems : residentFinanceItems;
 
   return (

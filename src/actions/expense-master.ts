@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminRole, ADMIN_ROLES } from "@/lib/roles";
 import { revalidatePath, updateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireAuth } from "@/lib/session";
@@ -154,11 +155,11 @@ export async function getExpenseItemsPageData(filters?: {
       where: { isActive: true, startDate: { lte: today }, endDate: { gte: today } },
     }),
 
-    user.role === "ADMIN" ? getCachedExpenseCategories() : Promise.resolve([]),
-    user.role === "ADMIN" ? getCachedExpenseTypes() : Promise.resolve([]),
+    isAdminRole(user.role) ? getCachedExpenseCategories() : Promise.resolve([]),
+    isAdminRole(user.role) ? getCachedExpenseTypes() : Promise.resolve([]),
 
-    user.role === "ADMIN" ? prisma.user.findMany({
-      where: { role: "ADMIN", isActive: true },
+    isAdminRole(user.role) ? prisma.user.findMany({
+      where: { role: { in: [...ADMIN_ROLES] }, isActive: true },
       select: { id: true, name: true, email: true },
       orderBy: { name: "asc" },
     }) : Promise.resolve([]),
@@ -204,7 +205,7 @@ export async function createExpenseItem(formData: FormData): Promise<ActionResul
   let createdById = admin.id;
   if (parsed.data.createdById && parsed.data.createdById !== admin.id) {
     const paidBy = await prisma.user.findFirst({
-      where: { id: parsed.data.createdById, role: "ADMIN", isActive: true },
+      where: { id: parsed.data.createdById, role: { in: [...ADMIN_ROLES] }, isActive: true },
       select: { id: true },
     });
     if (!paidBy) return { error: "Invalid 'Paid by' user" };

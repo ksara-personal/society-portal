@@ -1,3 +1,4 @@
+import { isAdminRole, roleLabel } from "@/lib/roles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Shield, User, Phone, CheckCircle2, XCircle, Clock, CalendarDays } from "lucide-react";
@@ -69,8 +70,8 @@ export default async function AdminUserDetailPage({ params }: PageProps) {
               <p className="text-base text-gray-900">{user.phone ?? "Not provided"}</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Badge variant="outline" className={user.role === "ADMIN" ? "border-green-300 text-green-700 bg-green-50" : "border-gray-200 text-gray-600"}>
-                {user.role === "ADMIN" ? <><Shield className="h-3 w-3 mr-1" />Admin</> : <><User className="h-3 w-3 mr-1" />Resident</>}</Badge>
+              <Badge variant="outline" className={isAdminRole(user.role) ? "border-green-300 text-green-700 bg-green-50" : "border-gray-200 text-gray-600"}>
+                {isAdminRole(user.role) ? <><Shield className="h-3 w-3 mr-1" />{roleLabel(user.role)}</> : <><User className="h-3 w-3 mr-1" />Resident</>}</Badge>
               <Badge variant="outline" className={user.approvalStatus === "APPROVED" ? "border-green-300 text-green-700 bg-green-50" : user.approvalStatus === "PENDING" ? "border-amber-300 text-amber-700 bg-amber-50" : "border-red-300 text-red-700 bg-red-50"}>
                 {user.approvalStatus === "APPROVED" ? <><CheckCircle2 className="h-3 w-3 mr-1" />Approved</> : user.approvalStatus === "PENDING" ? <><Clock className="h-3 w-3 mr-1" />Pending</> : <><XCircle className="h-3 w-3 mr-1" />Rejected</>}</Badge>
             </div>

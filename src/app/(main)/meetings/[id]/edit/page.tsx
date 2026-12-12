@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getMeeting } from "@/actions/meetings";
@@ -10,7 +11,7 @@ interface PageProps {
 export default async function EditMeetingPage({ params }: PageProps) {
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") redirect("/meetings");
+  if (!user || !isAdminRole(user.role)) redirect("/meetings");
 
   const meeting = await getMeeting(id);
   if (!meeting) notFound();

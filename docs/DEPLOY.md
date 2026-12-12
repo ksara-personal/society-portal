@@ -152,3 +152,23 @@ The app will run comfortably free for **years** at typical housing society usage
 | UI | Tailwind CSS + shadcn/ui |
 | Charts | Recharts |
 | Validation | Zod |
+
+---
+
+## Super Admin
+
+`SUPER_ADMIN` has every admin permission, and admins cannot edit, deactivate,
+reset the password of, or demote a super admin. The role is never written by the
+app: a database trigger rejects any change that sets or clears it unless the
+session opts in. Grant or revoke it directly in Postgres:
+
+```sql
+BEGIN;
+SET LOCAL app.allow_super_admin = 'on';
+UPDATE "User" SET role = 'SUPER_ADMIN' WHERE email = '<email>';   -- grant
+-- UPDATE "User" SET role = 'ADMIN' WHERE email = '<email>';      -- revoke
+COMMIT;
+```
+
+The user's role is re-read from the database on every server action, so the
+change applies without them signing out (the nav updates on next sign-in).

@@ -1,5 +1,6 @@
 "use client";
 
+import { canManageUser, isAdminRole, isSuperAdmin, roleLabel } from "@/lib/roles";
 import { useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -237,13 +238,21 @@ export default function UsersPage() {
   }
 
   async function handlePromote(id: string) {
-    await promoteToAdmin(id);
+    const result = await promoteToAdmin(id);
+    if ("error" in result) {
+      toast({ title: "Error", description: result.error, variant: "destructive" });
+      return;
+    }
     toast({ title: "User promoted to Admin" });
     load();
   }
 
   async function handleDemote(id: string) {
-    await demoteToResident(id);
+    const result = await demoteToResident(id);
+    if ("error" in result) {
+      toast({ title: "Error", description: result.error, variant: "destructive" });
+      return;
+    }
     toast({ title: "User demoted to Resident" });
     load();
   }
@@ -256,7 +265,7 @@ export default function UsersPage() {
 
   const deactivatedUsers = users.filter((u) => !u.isActive && u.approvalStatus === "APPROVED");
   const approvedUsers = users.filter((u) => u.approvalStatus !== "PENDING");
-  const adminUsers = users.filter((u) => u.role === "ADMIN");
+  const adminUsers = users.filter((u) => isAdminRole(u.role));
 
   const wingGroups = Object.entries(
     approvedUsers.reduce<Record<string, FullUser[]>>((groups, user) => {
@@ -487,8 +496,8 @@ export default function UsersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-xs gap-1 text-gray-500">
-                          {user.role === "ADMIN" ? (
-                            <><Shield className="h-3 w-3" /> Admin</>
+                          {isAdminRole(user.role) ? (
+                            <><Shield className="h-3 w-3" /> {roleLabel(user.role)}</>
                           ) : (
                             <><User className="h-3 w-3" /> Resident</>
                           )}
@@ -498,15 +507,17 @@ export default function UsersPage() {
                         {user._count.createdIssues}
                       </TableCell>
                       <TableCell>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs text-green-700 hover:bg-green-50 border-green-200"
-                          onClick={() => handleToggleActive(user.id, false)}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                          Reactivate
-                        </Button>
+                        {canManageUser(session?.user?.role, user.role) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs text-green-700 hover:bg-green-50 border-green-200"
+                            onClick={() => handleToggleActive(user.id, false)}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                            Reactivate
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -524,6 +535,7 @@ export default function UsersPage() {
             <UserAccordion
               groups={wingGroups}
               currentUserId={session?.user?.id}
+              currentUserRole={session?.user?.role}
               onApprove={handleApprove}
               onPromote={handlePromote}
               onDemote={handleDemote}
@@ -590,6 +602,9 @@ export default function UsersPage() {
                         {user.lastLoginAt ? format(new Date(user.lastLoginAt), "dd MMM yy, h:mm a") : "—"}
                       </TableCell>
                       <TableCell>
+                        {isSuperAdmin(user.role) && !isSuperAdmin(session?.user?.role) ? (
+                          <span className="text-xs text-gray-400">Super admin</span>
+                        ) : (
                         <div className="flex gap-2">
                           <Button
                             size="sm"
@@ -600,7 +615,7 @@ export default function UsersPage() {
                             <KeyRound className="h-3.5 w-3.5 mr-1" />
                             Reset Password
                           </Button>
-                          {user.id !== session?.user?.id && (
+                          {user.id !== session?.user?.id && !isSuperAdmin(user.role) && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -612,6 +627,7 @@ export default function UsersPage() {
                             </Button>
                           )}
                         </div>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -678,8 +694,8 @@ export default function UsersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-xs gap-1">
-                          {user.role === "ADMIN" ? (
-                            <><Shield className="h-3 w-3" /> Admin</>
+                          {isAdminRole(user.role) ? (
+                            <><Shield className="h-3 w-3" /> {roleLabel(user.role)}</>
                           ) : (
                             <><User className="h-3 w-3" /> Resident</>
                           )}

@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
@@ -16,7 +17,7 @@ export default async function EditContactPage({ params }: { params: { id: string
     notFound();
   }
 
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
   const isOwner = contact.createdBy.id === user.id;
   if (!isAdmin && !isOwner) redirect("/contacts");
 

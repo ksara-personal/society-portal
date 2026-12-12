@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -24,7 +25,7 @@ export default async function ContactsPage({ searchParams }: PageProps) {
     getContactCategories(),
   ]);
 
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
 
   // Attach category info onto each contact so ContactCard can render its badge
   const accordionData = rawCategories.map((cat) => ({
