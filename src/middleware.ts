@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/lib/auth.config";
@@ -9,7 +10,7 @@ const { auth } = NextAuth(authConfig);
 export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isLoggedIn = !!req.auth;
-  const isAdmin = req.auth?.user?.role === "ADMIN";
+  const isAdmin = isAdminRole(req.auth?.user?.role);
 
   // Public routes
   const publicRoutes = ["/login", "/register", "/forgot-password"];

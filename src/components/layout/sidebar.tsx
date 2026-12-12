@@ -1,5 +1,6 @@
 "use client";
 
+import { isAdminRole } from "@/lib/roles";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -110,7 +111,7 @@ function renderSidebarLink(item: NavItem, isActive: boolean) {
 
 export function Sidebar({ userRole, userName, userEmail }: SidebarProps) {
   const pathname = usePathname();
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = isAdminRole(userRole);
   const navItems = buildNavItems();
   const adminItems = buildAdminItems();
   const financeItems = isAdmin ? adminFinanceItems : residentFinanceItems;

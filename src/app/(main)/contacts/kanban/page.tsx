@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -16,7 +17,7 @@ export default async function ContactsKanbanPage({ searchParams }: PageProps) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
   const search = typeof searchParams.search === "string" ? searchParams.search : undefined;
 
   const [rawCategories, allCategories] = await Promise.all([

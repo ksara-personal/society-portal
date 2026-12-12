@@ -1,5 +1,6 @@
 "use client";
 
+import { isAdminRole, roleLabel } from "@/lib/roles";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -147,13 +148,13 @@ export default function ProfilePage() {
                 <Badge
                   variant="outline"
                   className={
-                    profile.role === "ADMIN"
+                    isAdminRole(profile.role)
                       ? "border-green-300 text-green-700 bg-green-50"
                       : "border-gray-200 text-gray-600"
                   }
                 >
-                  {profile.role === "ADMIN" ? (
-                    <><Shield className="h-3 w-3 mr-1" />Admin</>
+                  {isAdminRole(profile.role) ? (
+                    <><Shield className="h-3 w-3 mr-1" />{roleLabel(profile.role)}</>
                   ) : (
                     <><User className="h-3 w-3 mr-1" />Resident</>
                   )}

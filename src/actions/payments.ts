@@ -1,5 +1,6 @@
 "use server";
 
+import { ADMIN_ROLES } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireAuth, getCurrentUser } from "@/lib/session";
@@ -82,7 +83,7 @@ export async function getPayments(filters?: {
 export async function getAdmins() {
   await requireAdmin();
   return prisma.user.findMany({
-    where: { role: "ADMIN", isActive: true },
+    where: { role: { in: [...ADMIN_ROLES] }, isActive: true },
     select: { id: true, name: true, email: true },
     orderBy: { name: "asc" },
   });
@@ -130,7 +131,7 @@ export async function getPaymentsPageData(filters?: {
     prisma.paymentType.findMany({ orderBy: { name: "asc" } }),
 
     prisma.user.findMany({
-      where: { role: "ADMIN", isActive: true },
+      where: { role: { in: [...ADMIN_ROLES] }, isActive: true },
       select: { id: true, name: true, email: true },
       orderBy: { name: "asc" },
     }),

@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { getContactCategories } from "@/actions/contacts";
@@ -5,7 +6,7 @@ import { ContactCategoryTable } from "@/components/contacts/contact-category-tab
 
 export default async function AdminContactCategoriesPage() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") redirect("/dashboard");
+  if (!user || !isAdminRole(user.role)) redirect("/dashboard");
 
   const categories = await getContactCategories();
 

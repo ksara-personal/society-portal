@@ -1,10 +1,11 @@
+import { isAdminRole } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { MeetingForm } from "@/components/meetings/meeting-form";
 
 export default async function NewMeetingPage() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") redirect("/meetings");
+  if (!user || !isAdminRole(user.role)) redirect("/meetings");
 
   return (
     <div className="space-y-6">

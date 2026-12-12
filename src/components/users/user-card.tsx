@@ -1,5 +1,6 @@
 "use client";
 
+import { isAdminRole, isSuperAdmin, roleLabel } from "@/lib/roles";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { format } from "date-fns";
@@ -28,6 +29,8 @@ export type UserCardData = {
 interface UserCardProps {
   user: UserCardData;
   isSelf: boolean;
+  /** False when the viewer may not change this user (e.g. an admin viewing a super admin). */
+  canManage: boolean;
   onApprove: () => Promise<void>;
   onPromote: () => Promise<void>;
   onDemote: () => Promise<void>;
@@ -38,6 +41,7 @@ interface UserCardProps {
 export function UserCard({
   user,
   isSelf,
+  canManage,
   onApprove,
   onPromote,
   onDemote,
@@ -77,13 +81,13 @@ export function UserCard({
             <Badge
               variant="outline"
               className={
-                user.role === "ADMIN"
+                isAdminRole(user.role)
                   ? "border-green-300 text-green-700 bg-green-50"
                   : "border-gray-200 text-gray-600"
               }
             >
-              {user.role === "ADMIN" ? (
-                <><Shield className="h-3 w-3 mr-1" />Admin</>
+              {isAdminRole(user.role) ? (
+                <><Shield className="h-3 w-3 mr-1" />{roleLabel(user.role)}</>
               ) : (
                 <><UserIcon className="h-3 w-3 mr-1" />Resident</>
               )}
@@ -141,6 +145,8 @@ export function UserCard({
         <div className="mt-4 border-t pt-3">
           {isSelf ? (
             <p className="text-xs text-gray-400">You cannot manage your own account from here.</p>
+          ) : !canManage ? (
+            <p className="text-xs text-gray-400">Super admin accounts can only be managed by a super admin.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {user.approvalStatus === "REJECTED" && (
@@ -154,7 +160,7 @@ export function UserCard({
                   <CheckCircle2 className="h-3 w-3 mr-1" /> Approve
                 </Button>
               )}
-              {user.role === "RESIDENT" ? (
+              {isSuperAdmin(user.role) ? null : user.role === "RESIDENT" ? (
                 <Button
                   variant="outline"
                   size="sm"

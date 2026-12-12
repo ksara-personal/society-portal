@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminRole } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin } from "@/lib/session";
@@ -25,7 +26,7 @@ async function requireOwnerOrAdmin(contactId: string) {
     select: { createdById: true },
   });
   if (!contact) throw new Error("Contact not found");
-  if (user.role !== "ADMIN" && contact.createdById !== user.id) {
+  if (!isAdminRole(user.role) && contact.createdById !== user.id) {
     throw new Error("You don't have permission to do that");
   }
   return { user, contact };

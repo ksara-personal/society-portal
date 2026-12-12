@@ -5,6 +5,22 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireAuth } from "@/lib/session";
 import { updateProfileSchema } from "@/lib/validators";
 import { sendAccountApprovedEmail, sendAccountRejectedEmail } from "@/lib/mailer";
+import { canManageUser, isSuperAdmin } from "@/lib/roles";
+
+/**
+ * Admin guard for actions that change another user. Super admin accounts can
+ * only be changed by a super admin, and never through the app's role actions.
+ */
+async function requireCanManage(userId: string) {
+  const actor = await requireAdmin();
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  if (!target) throw new Error("User not found");
+  if (!canManageUser(actor.role, target.role)) throw new Error("Forbidden");
+  return { actor, target };
+}
 
 export async function getUsers() {
   await requireAdmin();
@@ -67,7 +83,7 @@ export async function getUserById(userId?: string) {
 }
 
 export async function updateUser(userId: string, formData: FormData) {
-  await requireAdmin();
+  await requireCanManage(userId);
 
   const parsed = updateProfileSchema.safeParse({
     name: formData.get("name"),
@@ -101,7 +117,7 @@ export async function getPendingUsersCount() {
 }
 
 export async function approveUser(userId: string) {
-  await requireAdmin();
+  await requireCanManage(userId);
   const user = await prisma.user.update({
     where: { id: userId },
     data: {
@@ -116,7 +132,7 @@ export async function approveUser(userId: string) {
 }
 
 export async function rejectUser(userId: string) {
-  await requireAdmin();
+  await requireCanManage(userId);
   const user = await prisma.user.update({
     where: { id: userId },
     data: {
@@ -130,7 +146,7 @@ export async function rejectUser(userId: string) {
 }
 
 export async function resetUserPassword(userId: string, newPassword: string) {
-  await requireAdmin();
+  await requireCanManage(userId);
 
   if (newPassword.length < 6) {
     return { error: "Password must be at least 6 characters" };
@@ -147,7 +163,11 @@ export async function resetUserPassword(userId: string, newPassword: string) {
 }
 
 export async function promoteToAdmin(userId: string) {
-  await requireAdmin();
+  const { target } = await requireCanManage(userId);
+  // SUPER_ADMIN is granted and revoked only in the database.
+  if (isSuperAdmin(target.role)) {
+    return { error: "Super admin role can only be changed in the database" };
+  }
   await prisma.user.update({
     where: { id: userId },
     data: { role: "ADMIN" },
@@ -157,7 +177,10 @@ export async function promoteToAdmin(userId: string) {
 }
 
 export async function demoteToResident(userId: string) {
-  await requireAdmin();
+  const { target } = await requireCanManage(userId);
+  if (isSuperAdmin(target.role)) {
+    return { error: "Super admin role can only be changed in the database" };
+  }
   await prisma.user.update({
     where: { id: userId },
     data: { role: "RESIDENT" },
@@ -167,7 +190,7 @@ export async function demoteToResident(userId: string) {
 }
 
 export async function toggleUserActive(userId: string, isActive: boolean) {
-  await requireAdmin();
+  await requireCanManage(userId);
   await prisma.user.update({
     where: { id: userId },
     data: { isActive },

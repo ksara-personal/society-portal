@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminRole } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin } from "@/lib/session";
@@ -16,7 +17,7 @@ function parseMeetingDate(value: string) {
 /** Non-admins only ever see published minutes; admins see everything. */
 export async function getMeetings(params: { year?: number } = {}) {
   const user = await requireAuth();
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
 
   return prisma.meeting.findMany({
     where: {
@@ -30,7 +31,7 @@ export async function getMeetings(params: { year?: number } = {}) {
 
 export async function getLatestMeeting() {
   const user = await requireAuth();
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
 
   return prisma.meeting.findFirst({
     where: isAdmin ? {} : { status: "PUBLISHED" },
@@ -41,7 +42,7 @@ export async function getLatestMeeting() {
 
 export async function getMeetingYears() {
   const user = await requireAuth();
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
 
   const rows = await prisma.meeting.findMany({
     where: isAdmin ? {} : { status: "PUBLISHED" },
@@ -54,7 +55,7 @@ export async function getMeetingYears() {
 
 export async function getMeeting(id: string) {
   const user = await requireAuth();
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
 
   const meeting = await prisma.meeting.findUnique({
     where: { id },

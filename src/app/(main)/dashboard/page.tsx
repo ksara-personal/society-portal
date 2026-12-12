@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import { getDashboardStats, getResidentDashboardSummary } from "@/actions/dashboard";
 import { BRANDING, membersLabel } from "@/config/branding";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
@@ -14,7 +15,7 @@ import { getCurrentUser } from "@/lib/session";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin = isAdminRole(user?.role);
 
   if (!isAdmin) {
     const summary = await getResidentDashboardSummary();

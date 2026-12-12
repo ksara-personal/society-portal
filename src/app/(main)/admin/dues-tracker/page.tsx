@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getQuarters } from "@/actions/quarters";
@@ -73,7 +74,7 @@ export default async function DuesTrackerPage({ searchParams }: PageProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-        {user.role === "ADMIN" && currentQuarter && currentSummary && (
+        {isAdminRole(user.role) && currentQuarter && currentSummary && (
           <SendPaymentRemindersButton
             quarterName={currentQuarter.name}
             unpaidCount={currentSummary.unpaidCount}

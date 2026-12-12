@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
@@ -20,7 +21,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const isAdmin = session.user.role === "ADMIN";
+  const isAdmin = isAdminRole(session.user.role);
   const isOwner = issue.createdById === session.user.id;
 
   // Allow flatmates (same wing + flatNo) to view each other's issues

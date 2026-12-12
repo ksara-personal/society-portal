@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminRole } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin } from "@/lib/session";
@@ -23,7 +24,7 @@ async function checkOwnership(issueId: string, userId: string, role: string) {
     select: { createdById: true, status: true },
   });
   if (!issue) return { error: "Issue not found" };
-  if (issue.createdById !== userId && role !== "ADMIN") {
+  if (issue.createdById !== userId && !isAdminRole(role)) {
     return { error: "Not authorized to perform this action" };
   }
   return { issue };

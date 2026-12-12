@@ -1,5 +1,6 @@
 "use server";
 
+import { ADMIN_ROLES } from "@/lib/roles";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import {
@@ -55,7 +56,7 @@ export async function registerUser(formData: FormData) {
   });
 
   const admins = await prisma.user.findMany({
-    where: { role: "ADMIN", isActive: true },
+    where: { role: { in: [...ADMIN_ROLES] }, isActive: true },
     select: { email: true },
   });
 

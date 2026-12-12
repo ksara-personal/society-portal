@@ -1,3 +1,4 @@
+import { isAdminRole } from "@/lib/roles";
 import { Suspense } from "react";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
@@ -29,7 +30,7 @@ export default async function VillaIssuesPage({ searchParams }: PageProps) {
   }
 
   const { issues, pagination } = await getVillaIssues(session.user.id, params);
-  const isAdmin = session.user.role === "ADMIN";
+  const isAdmin = isAdminRole(session.user.role);
 
   return (
     <div className="space-y-5 max-w-5xl mx-auto">
