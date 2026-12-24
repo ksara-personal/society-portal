@@ -8,10 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/use-toast";
-import { Plus, Trash2, Upload } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import {
   createExpenseItem,
   deleteExpenseItem,
+  updateExpenseItem,
   getExpenseItems,
   getExpenseItemsPageData,
   importExpenseItems,
@@ -38,6 +39,7 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
   const [selectedAdminId, setSelectedAdminId] = useState<string>("ALL");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingItem, setEditingItem] = useState<any | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importResults, setImportResults] = useState<ExpenseImportRowResult[] | null>(null);
@@ -98,15 +100,21 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
     e.preventDefault();
     setSaving(true);
     const form = new FormData(e.currentTarget);
-    const result = await createExpenseItem(form);
+    const result = editingItem ? await updateExpenseItem(editingItem.id, form) : await createExpenseItem(form);
     if ("error" in result) {
       toast({ title: "Error", description: result.error, variant: "destructive" });
     } else {
-      toast({ title: "Expense item created" });
+      toast({ title: editingItem ? "Expense item updated" : "Expense item created" });
+      setEditingItem(null);
       setOpen(false);
       await load();
     }
     setSaving(false);
+  }
+
+  function handleEdit(item: any) {
+    setEditingItem(item);
+    setOpen(true);
   }
 
   async function handleDelete(id: string) {
@@ -253,9 +261,15 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
             </DialogContent>
           </Dialog>}
 
-          {isAdmin && <Dialog open={open} onOpenChange={setOpen}>
+          {isAdmin && <Dialog
+            open={open}
+            onOpenChange={(v) => {
+              setOpen(v);
+              if (!v) setEditingItem(null);
+            }}
+          >
             <DialogTrigger asChild>
-              <Button onClick={() => setOpen(true)}>
+              <Button onClick={() => { setEditingItem(null); setOpen(true); }}>
                 <Plus className="mr-2 h-4 w-4" />
                 Add Expense Item
               </Button>
@@ -263,19 +277,19 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
 
             <DialogContent className="max-w-3xl">
               <DialogHeader>
-                <DialogTitle>New Expense Item</DialogTitle>
+                <DialogTitle>{editingItem ? "Edit Expense Item" : "New Expense Item"}</DialogTitle>
               </DialogHeader>
 
-              <form onSubmit={onSubmit} className="space-y-4">
+              <form key={editingItem?.id ?? "new"} onSubmit={onSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="date">Date</Label>
-                    <Input id="date" name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required />
+                    <Input id="date" name="date" type="date" defaultValue={new Date(editingItem?.date ?? Date.now()).toISOString().slice(0, 10)} required />
                   </div>
 
                   <div>
                     <Label htmlFor="quarterId">Quarter</Label>
-                    <Select name="quarterId" required>
+                    <Select name="quarterId" defaultValue={editingItem?.quarterId} required>
                       <SelectTrigger>
                         <SelectValue placeholder="Select quarter" />
                       </SelectTrigger>
@@ -289,7 +303,7 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
 
                   <div>
                     <Label htmlFor="expenseCategoryId">Expense Category</Label>
-                    <Select name="expenseCategoryId" required>
+                    <Select name="expenseCategoryId" defaultValue={editingItem?.expenseCategoryId} required>
                       <SelectTrigger>
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
@@ -303,7 +317,7 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
 
                   <div>
                     <Label htmlFor="expenseTypeId">Expense Type</Label>
-                    <Select name="expenseTypeId" required>
+                    <Select name="expenseTypeId" defaultValue={editingItem?.expenseTypeId} required>
                       <SelectTrigger>
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
@@ -318,18 +332,18 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
 
                 <div>
                   <Label htmlFor="description">Description</Label>
-                  <Input id="description" name="description" />
+                  <Input id="description" name="description" defaultValue={editingItem?.description ?? ""} />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="amount">Amount</Label>
-                    <Input id="amount" name="amount" type="number" step="0.01" min="0.01" required />
+                    <Input id="amount" name="amount" type="number" step="0.01" min="0.01" defaultValue={editingItem ? Number(editingItem.amount) : undefined} required />
                   </div>
 
                   <div>
                     <Label htmlFor="createdById">Paid by</Label>
-                    <Select name="createdById" defaultValue={currentUserId} required>
+                    <Select name="createdById" defaultValue={editingItem?.createdById ?? currentUserId} required>
                       <SelectTrigger>
                         <SelectValue placeholder="Select admin" />
                       </SelectTrigger>
@@ -343,7 +357,7 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
                 </div>
 
                 <Button type="submit" className="w-full" disabled={saving}>
-                  {saving ? "Saving…" : "Create Expense Item"}
+                  {saving ? "Saving…" : editingItem ? "Update Expense Item" : "Create Expense Item"}
                 </Button>
               </form>
             </DialogContent>
@@ -387,7 +401,10 @@ export default function ExpenseItemsAdminClient({ currentUserId, isAdmin }: Expe
                 <TableCell className="max-w-xs truncate">{item.description}</TableCell>
                 <TableCell>₹{Number(item.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</TableCell>
                 <TableCell>{item.createdBy?.name ?? item.createdBy?.email ?? "Admin"}</TableCell>
-                {isAdmin && <TableCell>
+                {isAdmin && <TableCell className="whitespace-nowrap">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)} aria-label="Edit expense item">
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                   <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-700" onClick={() => handleDelete(item.id)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>

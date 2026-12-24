@@ -228,6 +228,52 @@ export async function createExpenseItem(formData: FormData): Promise<ActionResul
   return { success: true };
 }
 
+export async function updateExpenseItem(id: string, formData: FormData): Promise<ActionResult> {
+  await requireAdmin();
+
+  const parsed = expenseItemSchema.safeParse({
+    date: formData.get("date"),
+    quarterId: formData.get("quarterId"),
+    expenseCategoryId: formData.get("expenseCategoryId"),
+    expenseTypeId: formData.get("expenseTypeId"),
+    description: formData.get("description"),
+    amount: formData.get("amount"),
+    createdById: formData.get("createdById") || undefined,
+  });
+
+  if (!parsed.success) return { error: parsed.error.errors[0].message };
+
+  const existing = await prisma.expenseItem.findUnique({ where: { id }, select: { createdById: true } });
+  if (!existing) return { error: "Expense item not found" };
+
+  // "Paid by" must be an active admin; keep the current one if unchanged or not picked
+  let createdById = existing.createdById;
+  if (parsed.data.createdById && parsed.data.createdById !== existing.createdById) {
+    const paidBy = await prisma.user.findFirst({
+      where: { id: parsed.data.createdById, role: { in: [...ADMIN_ROLES] }, isActive: true },
+      select: { id: true },
+    });
+    if (!paidBy) return { error: "Invalid 'Paid by' user" };
+    createdById = paidBy.id;
+  }
+
+  await prisma.expenseItem.update({
+    where: { id },
+    data: {
+      date: new Date(parsed.data.date),
+      description: parsed.data.description ?? "",
+      amount: parsed.data.amount,
+      createdById,
+      quarterId: parsed.data.quarterId,
+      expenseCategoryId: parsed.data.expenseCategoryId,
+      expenseTypeId: parsed.data.expenseTypeId,
+    },
+  });
+
+  revalidatePath("/admin/expense-items");
+  return { success: true };
+}
+
 export async function deleteExpenseItem(id: string): Promise<ActionResult> {
   await requireAdmin();
   await prisma.expenseItem.delete({ where: { id } });
